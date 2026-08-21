@@ -1,0 +1,381 @@
+---
+agentRequested: true
+description: "Code templates for React components, service layer, Fluent UI pages, and TypeScript types"
+---
+
+# Code Templates
+
+**Ready-to-use templates for Army Portal ServiceNow SDK project**
+
+## React Component Template
+
+**File**: `src/components/BattleMap.tsx`
+
+```typescript
+import React, { useState, useEffect } from 'react';
+import { PrimaryButton, Stack, Text, Spinner } from '@fluentui/react';
+import { BattleDamageService } from '../service/battleDamageService';
+import { logger } from '../utils/logger';
+
+interface BattleMapProps {
+  unitId: string;
+}
+
+export const BattleMap: React.FC<BattleMapProps> = ({ unitId }) => {
+  const [reports, setReports] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadReports = async () => {
+      try {
+        setIsLoading(true);
+        const data = await BattleDamageService.getReportsByUnit(unitId);
+        setReports(data);
+        setError(null);
+      } catch (err) {
+        logger.error(`Failed to load battle reports: ${err.message}`, {
+          context: 'BattleMap.loadReports',
+          unitId,
+        });
+        setError('Failed to load battle map data. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadReports();
+  }, [unitId]);
+
+  if (isLoading) return <Spinner label="Loading battle map..." />;
+  if (error) return <Text styles={{ root: { color: '#d13438' } }}>{error}</Text>;
+
+  return (
+    <Stack tokens={{ childrenGap: 16 }}>
+      <Text variant="large">Battle Damage Reports</Text>
+      {reports.length === 0 ? (
+        <Text>No reports for this unit.</Text>
+      ) : (
+        reports.map((report) => (
+          <div key={report.id}>
+            <Text variant="medium">{report.location} - {report.severity}</Text>
+            <Text variant="small">{new Date(report.timestamp).toLocaleString()}</Text>
+          </div>
+        ))
+      )}
+    </Stack>
+  );
+};
+```
+
+**Key Patterns**:
+- Import service class at top
+- Use useState for component state (never direct mutations)
+- Use useEffect for async operations with dependencies
+- Always include error state and user-facing error message
+- Call service methods (no hardcoded logic)
+
+---
+
+## Service Layer Template
+
+**File**: `src/service/battleDamageService.ts`
+
+```typescript
+import { GlideRecord } from '@servicenow/sdk';
+import { logger } from '../utils/logger';
+import { BattleDamageReport } from '../types';
+
+export class BattleDamageService {
+  static async createReport(data: BattleDamageReport): Promise<string> {
+    try {
+      // Validate inputs
+      if (!data.id || !data.severity || !data.location) {
+        throw new Error('Missing required fields: id, severity, location');
+      }
+
+      const gr = new GlideRecord('x_army_battle_damage');
+      gr.setValue('number', data.id);
+      gr.setValue('severity', data.severity);
+      gr.setValue('location', data.location);
+      gr.setValue('timestamp', data.timestamp.toISOString());
+
+      const recordId = gr.insert();
+      logger.info(`Battle damage report created: ${recordId}`);
+
+      return recordId;
+    } catch (error) {
+      logger.error(`Failed to create battle damage report: ${error.message}`, {
+        context: 'BattleDamageService.createReport',
+        data,
+      });
+      throw error;
+    }
+  }
+
+  static async getReport(recordId: string): Promise<BattleDamageReport | null> {
+    try {
+      // Validate sys_id format
+      if (!recordId || typeof recordId !== 'string' || recordId.length !== 32) {
+        throw new Error(`Invalid sys_id format: ${recordId}`);
+      }
+
+      const gr = new GlideRecord('x_army_battle_damage');
+      gr.addQuery('sys_id', recordId);
+      gr.setLimit(1);
+      gr.query();
+
+      if (gr.next()) {
+        return {
+          id: gr.getValue('number'),
+          severity: gr.getValue('severity'),
+          location: gr.getValue('location'),
+          timestamp: new Date(gr.getValue('timestamp')),
+        };
+      }
+
+      return null;
+    } catch (error) {
+      logger.error(`Failed to fetch battle damage report: ${error.message}`, {
+        context: 'BattleDamageService.getReport',
+        recordId,
+      });
+      throw error;
+    }
+  }
+
+  static async getReportsByUnit(unitId: string): Promise<BattleDamageReport[]> {
+    try {
+      if (!unitId || typeof unitId !== 'string') {
+        throw new Error('Invalid unit ID');
+      }
+
+      const gr = new GlideRecord('x_army_battle_damage');
+      gr.addQuery('unit_ref', unitId);
+      gr.orderBy('created_on', 'DESC');
+      gr.setLimit(100);
+      gr.query();
+
+      const reports: BattleDamageReport[] = [];
+      while (gr.next()) {
+        reports.push({
+          id: gr.getValue('number'),
+          severity: gr.getValue('severity'),
+          location: gr.getValue('location'),
+          timestamp: new Date(gr.getValue('timestamp')),
+          unit: unitId,
+        });
+      }
+
+      logger.info(`Fetched ${reports.length} battle reports for unit: ${unitId}`);
+      return reports;
+    } catch (error) {
+      logger.error(`Failed to fetch battle damage reports: ${error.message}`, {
+        context: 'BattleDamageService.getReportsByUnit',
+        unitId,
+      });
+      throw error;
+    }
+  }
+}
+```
+
+**Key Patterns**:
+- Class-based with static methods
+- Validate inputs at start (throw early)
+- Try-catch wrapping every operation
+- GlideRecord queries with .addQuery(), .setLimit(), .query()
+- Check .next() before accessing fields
+- Specific error messages with context
+- Always log success and error with operation name
+
+---
+
+## Fluent UI Page Template
+
+**File**: `src/pages/AdminDashboard.tsx`
+
+```typescript
+import React, { useState, useEffect } from 'react';
+import {
+  Page,
+  PageHeader,
+  PageContent,
+  Stack,
+  Text,
+  PrimaryButton,
+  TextField,
+  Spinner,
+} from '@fluentui/react';
+import { logger } from '../utils/logger';
+import { ComplianceService } from '../service/complianceService';
+
+export const AdminDashboard: React.FC = () => {
+  const [settings, setSettings] = useState({
+    maxIncidents: 100,
+    alertThreshold: 'critical',
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        setIsLoading(true);
+        const data = await ComplianceService.getSettings();
+        setSettings(data);
+        setError(null);
+      } catch (err) {
+        logger.error(`Failed to load settings: ${err.message}`, {
+          context: 'AdminDashboard.loadSettings',
+        });
+        setError('Failed to load settings. Please refresh the page.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadSettings();
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+      await ComplianceService.updateSettings(settings);
+      logger.info('Settings updated successfully');
+      setError(null);
+    } catch (error) {
+      logger.error(`Failed to save settings: ${error.message}`, {
+        context: 'AdminDashboard.handleSave',
+        settings,
+      });
+      setError('Failed to save settings. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (isLoading) return <Spinner label="Loading..." />;
+
+  return (
+    <Page>
+      <PageHeader heading="Admin Dashboard" />
+      <PageContent>
+        <Stack tokens={{ childrenGap: 16 }}>
+          {error && (
+            <Text styles={{ root: { color: '#d13438' } }}>
+              {error}
+            </Text>
+          )}
+
+          <TextField
+            label="Max Incidents"
+            value={String(settings.maxIncidents)}
+            onChange={(_, value) =>
+              setSettings({ ...settings, maxIncidents: parseInt(value) || 100 })
+            }
+          />
+
+          <TextField
+            label="Alert Threshold"
+            value={settings.alertThreshold}
+            onChange={(_, value) =>
+              setSettings({ ...settings, alertThreshold: value || 'critical' })
+            }
+          />
+
+          <PrimaryButton
+            text="Save"
+            onClick={handleSave}
+            disabled={isSaving}
+          />
+        </Stack>
+      </PageContent>
+    </Page>
+  );
+};
+```
+
+**Key Patterns**:
+- Page wrapper with PageHeader and PageContent
+- Stack layout with tokens for spacing
+- Load settings on mount with useEffect
+- Use controlled components (TextField with value and onChange)
+- Call service methods for business logic
+- Error state and user-facing message
+- Disable button while saving
+
+---
+
+## TypeScript Interfaces Template
+
+**File**: `src/types/models.ts`
+
+```typescript
+export interface BattleDamageReport {
+  id: string;
+  severity: 'critical' | 'major' | 'minor';
+  location: string;
+  timestamp: Date;
+  unit?: string;
+}
+
+export interface ComplianceCheck {
+  id: string;
+  status: 'pass' | 'fail' | 'warning';
+  timestamp: Date;
+  details: string;
+}
+
+export interface AdminSettings {
+  maxIncidents: number;
+  alertThreshold: 'critical' | 'major' | 'minor' | 'all';
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  timestamp: Date;
+}
+```
+
+**Key Patterns**:
+- Use union types for constrained values ('critical' | 'major' | 'minor')
+- Use optional properties with ? for non-required fields
+- Consistent naming (Report, Check, Settings)
+- Generic ApiResponse wrapper for API returns
+
+---
+
+## File Organization
+
+```
+src/
+├── components/
+│   ├── BattleMap.tsx         ← React component
+│   ├── IncidentCard.tsx
+│   └── index.ts              ← Export all components
+├── pages/
+│   ├── AdminDashboard.tsx    ← Fluent UI page
+│   ├── SettingsPage.tsx
+│   └── index.ts
+├── service/
+│   ├── battleDamageService.ts    ← Business logic
+│   ├── complianceService.ts
+│   ├── apiClient.ts
+│   └── index.ts
+├── types/
+│   ├── models.ts             ← Interfaces
+│   └── index.ts
+├── utils/
+│   ├── logger.ts             ← Logging helper
+│   ├── validationUtils.ts
+│   └── index.ts
+├── __tests__/
+│   ├── service/
+│   ├── components/
+│   └── __snapshots__/
+└── index.ts
+```

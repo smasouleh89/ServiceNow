@@ -1,0 +1,146 @@
+---
+agentRequested: true
+description: "Known exceptions and technical debt - track rule violations with justifications and target fix dates"
+---
+
+# Known Exceptions & Technical Debt
+
+**Army Portal ServiceNow SDK | Review Frequency: Monthly**
+
+## How to Use This Section
+
+When code intentionally violates a critical rule:
+
+1. **Document here** with:
+   - File location and line number
+   - Which rule is violated
+   - Business justification
+   - Exact remediation steps
+   - Target resolution date (max 2 months)
+
+2. **Comment in code**:
+   ```typescript
+   // TODO(EXCEPTION): Fix by 2026-09-30 - See .cursor/rules/exceptions.mdc
+   const hardcodedValue = 'abc123';
+   ```
+
+3. **Review monthly** during sprint planning:
+   - Either fix the violation, or
+   - Extend the target date (max 2 months)
+   - If still not fixed after 2 months, escalate
+
+---
+
+## Current Exceptions
+
+**None at time of conversion (2026-08-19)**
+
+---
+
+## Exception Template
+
+Copy and update when adding a new exception:
+
+```
+**Exception: [Brief Title]**
+- Location: `src/path/to/file.ts:42`
+- Rule Violated: NEVER #[N] or ALWAYS #[N] (rule title)
+- Business Justification: Why this violation is necessary right now
+- Technical Details: What the violation looks like
+- Remediation Steps:
+  1. Step 1 to fix
+  2. Step 2 to fix
+  3. Step 3 to fix
+- Target Resolution Date: YYYY-MM-DD
+- Status: OPEN / IN-PROGRESS / BLOCKED (and why)
+```
+
+---
+
+## Monthly Review Checklist
+
+**Run during sprint planning or first of month:**
+
+- [ ] Review all OPEN exceptions
+- [ ] For each exception:
+  - [ ] Is it still necessary?
+  - [ ] Can we fix it this sprint?
+  - [ ] Should we extend (and is 2-month limit still valid)?
+- [ ] Update Status field (OPEN / IN-PROGRESS / BLOCKED)
+- [ ] If target date passed, escalate to team
+- [ ] Commit changes to this file
+
+---
+
+## FAQ
+
+**Q: Can I add a rule violation without documenting it?**  
+A: No. All violations must be tracked here with justification. Undocumented violations are bugs.
+
+**Q: How long can a violation stay open?**  
+A: Maximum 2 months. After that, either fix it or escalate to the team.
+
+**Q: What if I need more time?**  
+A: Update the target date before the current one passes. Only one 2-month extension allowed per violation.
+
+**Q: What if my violation blocks another task?**  
+A: Mark Status as BLOCKED with explanation. During monthly review, decide whether to unblock or escalate.
+
+**Q: Can I violate a rule if I document it well?**  
+A: Yes, IF there's a business justification and a clear remediation path. Otherwise, don't commit the code.
+
+---
+
+## Resolved Exceptions (Archive)
+
+**None at time of conversion (2026-08-19)**
+
+---
+
+## Guidelines for Exceptions
+
+### Valid Reasons for Exceptions
+
+✅ **Legacy integration**: "Third-party library requires synchronous API; we're wrapping it."
+
+✅ **Performance critical**: "This operation is in the hot path; direct state mutation saves 40ms."
+
+✅ **Temporary workaround**: "SDK bug in 4.10.1 prevents standard pattern; upgrading to 4.11 in 2 weeks."
+
+✅ **Existing technical debt**: "Inherited code from before project started; refactoring scheduled for Q3."
+
+### Invalid Reasons
+
+❌ **"It's faster"** - Without measurements or critical performance context
+
+❌ **"We forgot"** - Lazy code is not an exception; fix it
+
+❌ **"I didn't know the rule"** - Learn the rule and fix the code
+
+❌ **"It only affects tests"** - Tests follow the same rules as production code
+
+---
+
+## How Cursor Uses This File
+
+When Cursor encounters a flagged violation:
+1. Agent reads this file
+2. Agent finds matching exception
+3. Agent understands the context and timeline
+4. Agent can either fix it (if target date passed) or continue working with awareness
+
+**If no exception exists for a violation**: The agent should flag it as a bug, not code it.
+
+---
+
+## Syncing with Development
+
+- **When committing code**: Update this file if adding new exception
+- **During code review**: Check that all violations are documented here
+- **Monthly sync**: Review all open exceptions and update statuses
+- **Before release**: All exceptions should be resolved or have clear remediation path
+
+---
+
+**Last Updated**: 2026-08-19  
+**Next Review**: Ongoing (monthly during sprint planning)

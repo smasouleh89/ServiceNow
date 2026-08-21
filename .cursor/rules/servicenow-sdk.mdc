@@ -1,0 +1,20 @@
+---
+description: ServiceNow SDK and Fluent coding rules for this project
+alwaysApply: true
+---
+
+# ServiceNow SDK & Fluent Coding Rules
+
+## Rule 1: SDK Metadata & Version Verification
+- Check `package.json` for the installed `@servicenow/sdk` version before editing.
+- Use ServiceNow SDK TypeScript/Fluent definitions compatible with `@servicenow/sdk/core`.
+
+## Rule 2: Application File Structure & Conventions
+- All Fluent definitions (Tables, Business Rules, ACLs, UI Policies) MUST reside in `src/fluent/*.now.ts`.
+- Server scripts belong in `src/server/` and client components in `src/client/`.
+- Use correct local imports and aliases (e.g., `#now:*`).
+- Prefix table definitions with the application scope name.
+
+## Rule 3: Automated Execution Workflow
+- After generating or editing `.now.ts` files, notify the user to run `now-sdk build` in the terminal to validate compilation.
+- For deployment requests, instruct the user to execute `now-sdk install`.

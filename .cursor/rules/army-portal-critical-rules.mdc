@@ -1,0 +1,88 @@
+---
+alwaysApply: true
+description: "Critical NEVER/ALWAYS rules for Army Portal ServiceNow SDK project"
+---
+
+# Critical Rules - Army Portal ServiceNow SDK
+
+**SDK Version**: 4.10.1 | **Last Updated**: 2026-08-19
+
+## NEVER
+
+1. **Never hardcode user logic outside the service layer** - All business logic must live in `src/service/` files. UI components (React, Fluent UI pages) must call service methods only.
+
+2. **Never skip error handling** - All API calls, service methods, and async operations must have try-catch blocks with specific error logging and user-facing feedback.
+
+3. **Never use sys_id directly in queries without sys_id validation** - Always validate sys_id format and existence before using in Table API queries. Check: `length === 32 && typeof sysId === 'string'`
+
+4. **Never use Now.include() for module loading** - Use ES6 imports instead: `import { methodName } from './path/to/file'`. Only use Now.include() in legacy code; prefer module system.
+
+5. **Never mutate state directly in React components** - Always use useState hooks. For form state, use controlled components with onChange handlers.
+
+6. **Never commit uncommitted keys or credentials** - keys.ts auto-updates during build from SDK; never edit manually. Secrets must use ServiceNow secrets store.
+
+## ALWAYS
+
+1. **Always wrap async operations in error handling** - Every service method calling Table API, REST API, or performing I/O must have try-catch with logging context.
+
+2. **Always keep business logic in service layer** - Service methods in `src/service/` are the single source of truth for domain logic. React components render UI only.
+
+3. **Always validate input before use** - Check sys_id format, string length, null/undefined, numeric ranges, and date validity before passing to APIs.
+
+4. **Always use Now.ID() for record selection and Now.ref() for relationships** - Now.ID() for selection queries; Now.ref() for relationship field assignments.
+
+5. **Always document breaking changes** - If you violate a rule, add entry to `.cursor/rules/exceptions.mdc` "Known Exceptions" section with justification and target fix date.
+
+6. **Always run pre-commit checklist before merging**:
+   - [ ] No hardcoded logic in components
+   - [ ] All async operations have try-catch
+   - [ ] No console.log() calls (use logger)
+   - [ ] sys_id validation on every query
+   - [ ] No direct state mutations
+   - [ ] No uncommitted credentials
+   - [ ] Unit tests pass
+   - [ ] Build succeeds
+   - [ ] No TypeScript errors
+
+## Service Layer Pattern (Minimum Template)
+
+```typescript
+// All business logic here in src/service/
+
+export class MyService {
+  static async doSomething(input: string): Promise<string> {
+    try {
+      // Validate input
+      if (!input) throw new Error('Missing required input');
+      
+      // Your logic
+      const result = await someOperation(input);
+      
+      logger.info('Operation succeeded', { operation: 'doSomething' });
+      return result;
+    } catch (error) {
+      logger.error(`Operation failed: ${error.message}`, {
+        context: 'MyService.doSomething',
+        input,
+      });
+      throw error;
+    }
+  }
+}
+```
+
+## Directory Structure
+
+```
+src/
+├── components/        ← React components (UI only)
+├── pages/             ← Fluent UI pages (UI only)
+├── service/           ← Business logic (service classes, queries, API calls)
+├── types/             ← TypeScript interfaces
+├── utils/             ← Helpers (logger, validation)
+└── __tests__/         ← Jest tests
+```
+
+## Key Principle
+
+**Service-first architecture**: Logic in service layer, thin UI clients. React components never contain business logic.

@@ -1,0 +1,212 @@
+---
+agentRequested: true
+description: "SDK-specific patterns: sys_id handling, query formatting, API selection, error handling"
+---
+
+# SDK-Specific Patterns
+
+**ServiceNow SDK 4.10.1 | Army Portal Project**
+
+## sys_id Handling
+
+### What is sys_id?
+A 32-character unique identifier for every ServiceNow record. Never assume format; always validate.
+
+### Validation Pattern
+
+```typescript
+function isValidSysId(sysId: string): boolean {
+  return sysId && typeof sysId === 'string' && sysId.length === 32;
+}
+
+// Usage - ALWAYS validate before querying
+if (!isValidSysId(recordId)) {
+  throw new Error(`Invalid sys_id: ${recordId}`);
+}
+
+const gr = new GlideRecord('x_table_name');
+gr.addQuery('sys_id', recordId);
+gr.query();
+```
+
+## Now.ID() vs Now.ref()
+
+### Now.ID() - For Record Selection
+Use when looking up a record in a query:
+
+```typescript
+const gr = new GlideRecord('x_army_unit');
+gr.addQuery('sys_id', Now.ID('x_army_unit', 'field_name'));
+gr.query();
+if (gr.next()) {
+  // Found it
+}
+```
+
+### Now.ref() - For Relationship Fields
+Use when setting a reference field on a record:
+
+```typescript
+const refField = Now.ref('x_army_unit', recordId);
+gr.setValue('unit_ref', refField);
+gr.update();
+```
+
+## Query Formatting
+
+### ✅ CORRECT: Use .addQuery() Method
+
+```typescript
+const gr = new GlideRecord('x_army_incident');
+gr.addQuery('severity', 'critical');
+gr.addQuery('state', '!=', 'resolved');
+gr.orderBy('created_on', 'DESC');
+gr.setLimit(100);
+gr.query();
+```
+
+### ❌ AVOID: Raw String Queries
+```typescript
+gr.query('severity=critical^state!=resolved');  // Hard to maintain, error-prone
+```
+
+### Query Limitations
+- Max 100 records per query (paginate for larger sets)
+- Max query depth: 2 levels (avoid deeply nested references)
+- Always `setLimit()` to prevent runaway queries
+- Always check `.next()` before accessing results
+
+## API Endpoint Selection
+
+### REST API (External Integrations, Cross-Instance)
+```typescript
+const response = await fetch('https://instance.service-now.com/api/now/table/x_army_unit', {
+  method: 'GET',
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  },
+});
+```
+
+### Table API (In-Instance, Performance-Critical)
+```typescript
+const gr = new GlideRecord('x_army_unit');
+gr.addQuery('sys_id', recordId);
+gr.query();
+if (gr.next()) {
+  // Process record
+}
+```
+
+### GlideRecord (Legacy - Avoid)
+```typescript
+// ❌ AVOID: Synchronous, blocks execution
+const gr = new GlideRecord('x_army_unit');
+gr.get(recordId);
+```
+
+**Recommendation**: Use Table API for new code. GlideRecord is legacy and synchronous.
+
+## Error Handling Pattern
+
+### Complete Error Context
+
+```typescript
+interface ErrorContext {
+  operation: string;
+  recordId?: string;
+  table?: string;
+  [key: string]: any;
+}
+
+function logError(message: string, context: ErrorContext): void {
+  console.error(`[${context.operation}] ${message}`, {
+    timestamp: new Date().toISOString(),
+    ...context,
+  });
+}
+```
+
+### Service Method with Error Handling
+
+```typescript
+static async getReport(recordId: string): Promise<BattleDamageReport | null> {
+  try {
+    // Validate input
+    if (!isValidSysId(recordId)) {
+      throw new Error(`Invalid sys_id format: ${recordId}`);
+    }
+
+    const gr = new GlideRecord('x_army_battle_damage');
+    gr.addQuery('sys_id', recordId);
+    gr.setLimit(1);
+    gr.query();
+
+    if (gr.next()) {
+      return {
+        id: gr.getValue('number'),
+        severity: gr.getValue('severity'),
+        location: gr.getValue('location'),
+        timestamp: new Date(gr.getValue('timestamp')),
+      };
+    }
+
+    return null;
+  } catch (error) {
+    logger.error(`Failed to fetch battle damage report: ${error.message}`, {
+      context: 'BattleDamageService.getReport',
+      recordId,
+      table: 'x_army_battle_damage',
+    });
+    throw error;
+  }
+}
+```
+
+### React Component Error Handling
+
+```typescript
+const [error, setError] = useState<string | null>(null);
+
+useEffect(() => {
+  const loadData = async () => {
+    try {
+      setIsLoading(true);
+      const data = await BattleDamageService.getReportsByUnit(unitId);
+      setReports(data);
+      setError(null);
+    } catch (err) {
+      logger.error(`Failed to load data: ${err.message}`, {
+        context: 'Component.loadData',
+        unitId,
+      });
+      setError('Failed to load data. Please try again.');  // User-facing message
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  loadData();
+}, [unitId]);
+```
+
+## Query Building Checklist
+
+- [ ] Use `.addQuery()` method (not raw strings)
+- [ ] Validate sys_id before querying (check length and type)
+- [ ] Add `.setLimit()` to prevent runaway queries
+- [ ] Add `.orderBy()` for predictable results
+- [ ] Check `.next()` return before accessing fields
+- [ ] Handle empty result sets gracefully
+- [ ] Wrap in try-catch with logging
+
+## Common Errors & Fixes
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `Invalid sys_id` | Wrong format or type | Validate: `length === 32 && typeof sysId === 'string'` |
+| Query timeout | No limit set or too large | Add `.setLimit(100)` and paginate |
+| Undefined field | Field doesn't exist or hasn't been queried | Check table schema; use `.getValue()` |
+| State mutation warning | Direct state mutation in React | Use `useState` hooks and setState |
+| Unhandled promise rejection | No try-catch on async | Wrap all async in try-catch |

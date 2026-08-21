@@ -1,0 +1,286 @@
+---
+agentRequested: true
+description: "Development workflow, pre-commit checklist, error handling review, and query building guidelines"
+---
+
+# Development Workflow & Checklists
+
+**Army Portal ServiceNow SDK Project**
+
+## Pre-Commit Checklist
+
+**Run this before every merge or pull request:**
+
+- [ ] **No hardcoded logic in components** - All business logic lives in `src/service/`
+- [ ] **All async operations have try-catch** - No unhandled promise rejections
+- [ ] **No console.log() calls** - Use `logger.info()`, `logger.error()`, `logger.debug()`
+- [ ] **sys_id validation on every query** - Check: `length === 32 && typeof sysId === 'string'`
+- [ ] **No direct state mutations** - React components use hooks, never `this.state.x = y`
+- [ ] **No uncommitted credentials** - keys.ts is auto-generated only
+- [ ] **Unit tests pass** - Run `npm test` and verify all pass
+- [ ] **Build succeeds** - Run `npm run build` with no errors
+- [ ] **No TypeScript errors** - Run `npx tsc --noEmit`
+- [ ] **Code follows patterns** - Check against templates in `.cursor/rules/code-templates.mdc`
+
+## Query Building Workflow
+
+### Step 1: Validate Input
+
+```typescript
+function isValidSysId(sysId: string): boolean {
+  return sysId && typeof sysId === 'string' && sysId.length === 32;
+}
+
+if (!isValidSysId(recordId)) {
+  throw new Error(`Invalid sys_id: ${recordId}`);
+}
+```
+
+### Step 2: Build Query with .addQuery()
+
+```typescript
+const gr = new GlideRecord('x_army_incident');
+gr.addQuery('severity', 'critical');        // Condition 1
+gr.addQuery('state', '!=', 'resolved');     // Condition 2
+gr.orderBy('created_on', 'DESC');           // Sort
+gr.setLimit(100);                           // Limit
+gr.query();                                 // Execute
+```
+
+### Step 3: Check Results & Handle Empty Set
+
+```typescript
+if (gr.next()) {
+  // Found records
+  const recordCount = gr.getRowCount();
+  while (gr.next()) {
+    const value = gr.getValue('field_name');
+    // Process
+  }
+} else {
+  // No records found
+  return [];
+}
+```
+
+### Step 4: Wrap in Try-Catch
+
+```typescript
+try {
+  const gr = new GlideRecord('x_army_incident');
+  gr.addQuery('severity', 'critical');
+  gr.setLimit(100);
+  gr.query();
+  
+  const results = [];
+  if (gr.next()) {
+    // Process results
+  }
+  
+  return results;
+} catch (error) {
+  logger.error(`Query failed: ${error.message}`, {
+    context: 'MyService.queryIncidents',
+    table: 'x_army_incident',
+  });
+  throw error;
+}
+```
+
+## Error Handling Review Checklist
+
+Before finishing any async operation:
+
+- [ ] Wrapped in try-catch block
+- [ ] Specific error message (not generic "Error occurred")
+- [ ] Logging context includes operation name, inputs, table name
+- [ ] User-facing error message (not technical details)
+- [ ] Finally block for cleanup (if resources need cleaning)
+- [ ] Promise rejection handled (no dangling promises)
+
+### Example: Complete Error Handling
+
+```typescript
+// React Component
+useEffect(() => {
+  const loadData = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data = await MyService.getData(id);
+      setData(data);
+    } catch (err) {
+      logger.error(`Failed to load: ${err.message}`, {
+        context: 'MyComponent.loadData',
+        id,
+      });
+      setError('Failed to load data. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  loadData();  // Fire async
+}, [id]);
+```
+
+## SDK Update Process
+
+When updating ServiceNow SDK version:
+
+1. Update `package.json` with new version number
+2. Run build command: `npm run build`
+3. Verify `keys.ts` was auto-generated (never edit manually)
+4. Commit `keys.ts` to version control
+5. Check SDK changelog for breaking changes
+6. Update `.cursor/rules/critical-rules.mdc` if new patterns needed
+7. Test build: `npm run build` and `npm test`
+
+## Query Limits & Best Practices
+
+| Limit | Value | Notes |
+|-------|-------|-------|
+| Max records per query | 100 | Use pagination for larger sets |
+| Max query depth | 2 levels | Avoid deeply nested references |
+| Max tables in join | 3 | Keep queries focused |
+| Timeout | 30 seconds | Long queries may timeout |
+
+**Performance Tips**:
+- Always add `.setLimit()` to queries
+- Filter early with `.addQuery()` conditions
+- Sort with `.orderBy()` when needed for UX
+- Consider pagination for large result sets
+- Use indexes on frequently queried fields
+
+## Common Error Patterns & Fixes
+
+### Pattern 1: Missing sys_id Validation
+
+❌ **Bad**:
+```typescript
+const gr = new GlideRecord('x_table');
+gr.addQuery('sys_id', recordId);  // recordId could be invalid
+gr.query();
+```
+
+✅ **Good**:
+```typescript
+if (!isValidSysId(recordId)) {
+  throw new Error(`Invalid sys_id: ${recordId}`);
+}
+const gr = new GlideRecord('x_table');
+gr.addQuery('sys_id', recordId);
+gr.query();
+```
+
+### Pattern 2: No Error Handling on Async
+
+❌ **Bad**:
+```typescript
+useEffect(() => {
+  const data = await MyService.getData();  // No try-catch
+  setData(data);
+}, []);
+```
+
+✅ **Good**:
+```typescript
+useEffect(() => {
+  const loadData = async () => {
+    try {
+      const data = await MyService.getData();
+      setData(data);
+    } catch (err) {
+      logger.error(`Load failed: ${err.message}`, { context: 'Component.load' });
+      setError('Failed to load');
+    }
+  };
+  loadData();
+}, []);
+```
+
+### Pattern 3: Hardcoded Logic in Component
+
+❌ **Bad**:
+```typescript
+// In React component
+const gr = new GlideRecord('x_table');
+gr.addQuery('severity', 'critical');
+gr.query();
+// Process directly in component
+```
+
+✅ **Good**:
+```typescript
+// In src/service/MyService.ts
+export class MyService {
+  static async getCriticalRecords() {
+    const gr = new GlideRecord('x_table');
+    gr.addQuery('severity', 'critical');
+    gr.query();
+    return results;
+  }
+}
+
+// In React component
+const data = await MyService.getCriticalRecords();
+```
+
+### Pattern 4: Direct React State Mutation
+
+❌ **Bad**:
+```typescript
+this.state.records.push(newRecord);  // Direct mutation
+this.setState(this.state);           // Dangerous
+```
+
+✅ **Good**:
+```typescript
+const [records, setRecords] = useState([]);
+setRecords([...records, newRecord]);  // Immutable update
+```
+
+### Pattern 5: Empty Query Result Set Not Handled
+
+❌ **Bad**:
+```typescript
+gr.query();
+while (gr.next()) {  // If no results, nothing happens - unclear
+  // Process
+}
+```
+
+✅ **Good**:
+```typescript
+gr.query();
+if (gr.next()) {
+  do {
+    // Process
+  } while (gr.next());
+} else {
+  logger.info('No records found', { context: 'MyService.query' });
+  return [];
+}
+```
+
+## Code Review Focus Areas
+
+When reviewing code:
+
+1. **Service Layer Check**: Is all business logic in `src/service/`?
+2. **Error Handling**: Does every async operation have try-catch?
+3. **Input Validation**: Are sys_ids validated before querying?
+4. **State Management**: Are React components using hooks, not direct mutations?
+5. **Logging**: Are there logger calls but no console.log()?
+6. **Query Safety**: Do queries have .setLimit() and check .next()?
+7. **Build Status**: Does the build pass with no errors?
+
+## Testing Workflow
+
+Before merge:
+
+1. **Unit Tests**: `npm test` - All tests pass
+2. **Build**: `npm run build` - No build errors
+3. **TypeScript**: `npx tsc --noEmit` - No type errors
+4. **Manual Test**: Test the feature in browser if UI change
+5. **Pre-commit Checklist**: All boxes checked
