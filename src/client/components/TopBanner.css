@@ -1,0 +1,68 @@
+.portal-top-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 56px;
+    padding: 10px 20px;
+    background-color: var(--army-black);
+    color: var(--army-white);
+    border-bottom: 3px solid var(--army-gold);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-sizing: border-box;
+}
+
+.portal-top-banner__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.portal-top-banner__mark {
+    color: var(--army-gold);
+    font-size: 28px;
+    line-height: 1;
+}
+
+.portal-top-banner__title {
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.2;
+}
+
+.portal-top-banner__subtitle {
+    font-size: 11px;
+    color: var(--army-grey-300);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.portal-top-banner__links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 36px;
+    min-width: 160px;
+}
+
+.portal-top-banner__link {
+    color: var(--army-grey-300);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: var(--army-radius-md);
+    white-space: nowrap;
+}
+
+.portal-top-banner__link:hover,
+.portal-top-banner__link:focus-visible {
+    color: var(--army-gold);
+    background-color: var(--army-black-soft);
+    outline: none;
+}

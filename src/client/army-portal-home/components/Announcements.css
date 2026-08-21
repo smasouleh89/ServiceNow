@@ -1,0 +1,48 @@
+.portal-announcements__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.portal-announcements__item {
+    background-color: var(--army-white);
+    border: 1px solid var(--army-grey-300);
+    border-left: 4px solid var(--army-gold);
+    border-radius: var(--army-radius-md);
+    box-shadow: var(--army-shadow-sm);
+    padding: 14px 16px;
+}
+
+.portal-announcements__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.portal-announcements__date {
+    font-size: 12px;
+    color: var(--army-grey-600);
+}
+
+.portal-announcements__title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: var(--army-black);
+}
+
+.portal-announcements__body {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--army-grey-600);
+    line-height: 1.5;
+}
+
+.portal-announcements__author {
+    font-size: 12px;
+    font-style: italic;
+    color: var(--army-grey-600);
+}

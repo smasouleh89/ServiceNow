@@ -1,0 +1,58 @@
+.portal-resources__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.portal-resources__card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background-color: var(--army-white);
+    border: 1px solid var(--army-grey-300);
+    border-radius: var(--army-radius-lg);
+    box-shadow: var(--army-shadow-sm);
+    padding: 16px;
+}
+
+.portal-resources__card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.portal-resources__icon {
+    font-size: 22px;
+    color: var(--army-gold-soft);
+}
+
+.portal-resources__title {
+    margin: 0;
+    font-size: 15px;
+    color: var(--army-black);
+}
+
+.portal-resources__description {
+    margin: 0;
+    font-size: 13px;
+    color: var(--army-grey-600);
+    line-height: 1.4;
+    flex: 1;
+}
+
+.portal-resources__link {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 6px 14px;
+    background-color: var(--army-black);
+    color: var(--army-gold);
+    border-radius: var(--army-radius-sm);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.15s ease;
+}
+
+.portal-resources__link:hover {
+    background-color: var(--army-black-soft);
+}

@@ -1,0 +1,56 @@
+.portal-nav {
+    background-color: var(--army-black);
+    color: var(--army-white);
+    position: sticky;
+    top: 0;
+    align-self: stretch;
+    height: 100%;
+    overflow-y: auto;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.portal-nav__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.portal-nav__item {
+    margin: 0;
+}
+
+.portal-nav__link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--army-radius-md);
+    color: var(--army-grey-300);
+    text-decoration: none;
+    font-size: 14px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.portal-nav__link:hover {
+    background-color: var(--army-black-soft);
+    color: var(--army-white);
+}
+
+.portal-nav__link--active {
+    background-color: var(--army-black-soft);
+    color: var(--army-gold);
+    font-weight: 600;
+}
+
+.portal-nav__icon {
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}

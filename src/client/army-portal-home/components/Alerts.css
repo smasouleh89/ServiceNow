@@ -1,0 +1,81 @@
+.portal-alerts__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.portal-alerts__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background-color: var(--army-white);
+    border: 1px solid var(--army-grey-300);
+    border-radius: var(--army-radius-md);
+    box-shadow: var(--army-shadow-sm);
+    padding: 12px 16px;
+}
+
+.portal-alerts__content {
+    flex: 1;
+}
+
+.portal-alerts__title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: var(--army-black);
+}
+
+.portal-alerts__message {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--army-grey-600);
+    line-height: 1.5;
+}
+
+.portal-alerts__timestamps {
+    font-size: 12px;
+    color: var(--army-grey-600);
+}
+
+.portal-alert-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    padding: 4px 10px;
+    border-radius: var(--army-radius-sm);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.portal-alert-badge--critical {
+    background-color: var(--army-red);
+    color: var(--army-white);
+}
+
+.portal-alert-badge--high {
+    background-color: var(--army-black);
+    color: var(--army-gold);
+}
+
+.portal-alert-badge--medium {
+    background-color: var(--army-gold);
+    color: var(--army-black);
+}
+
+.portal-alert-badge--low {
+    background-color: var(--army-grey-300);
+    color: var(--army-black);
+}
+
+.portal-alert-badge--info {
+    background-color: var(--army-grey-100);
+    color: var(--army-grey-600);
+    border: 1px solid var(--army-grey-300);
+}

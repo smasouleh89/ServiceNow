@@ -1,0 +1,227 @@
+# LLM Agent Index - Army Portal (ServiceNow SDK Project)
+
+This file provides a structured index for AI agents working on this project.
+Agents should reference this file to find relevant documentation and rules.
+
+---
+
+## PROJECT METADATA
+
+- **Project Name**: Army Portal
+- **Type**: ServiceNow NOW SDK Application
+- **SDK Version**: 4.10.1 (AI agent support enabled)
+- **Instance URL**: https://demoalectriallwfaa157475.service-now.com/
+- **Scope**: x_snc_army_portal
+- **Architecture**: React frontend + TypeScript server + Fluent UI pages
+
+---
+
+## DOCUMENTATION INDEX
+
+### Primary Guidance
+- **`.claude/CLAUDE.md`** — Single source of truth for all development rules, patterns, and templates
+  - Project context, critical rules (NEVER/ALWAYS)
+  - Architecture guidelines and coding standards
+  - SDK-specific patterns (sys_id handling, Now.ID/Now.ref, query formatting, error handling)
+  - Code templates (service layer, React component, Fluent UI page)
+  - Known exceptions & technical debt tracking
+  - Pre-commit checklist and FAQ
+
+### Understanding the Doc Structure
+- **`.claude/README.md`** — Explanation of how the docs are organized and how agents should use them
+  - Why the docs are structured this way
+  - How agents should use `CLAUDE.md`
+  - Task type to section mapping
+  - Maintenance schedule
+
+---
+
+## TASK ROUTING GUIDE
+
+Use this to determine which section of `CLAUDE.md` to reference for your specific task:
+
+### Feature Development Tasks
+
+**Creating a new React component**:
+1. Read `CLAUDE.md` → "Critical Rules" and "TypeScript & Strict Mode"
+2. Reference `CLAUDE.md` → "Coding Standards & Templates" → React Component Template
+3. Check the pre-commit checklist in "Development Workflow"
+4. Follow examples from existing components in `src/client/components/`
+
+**Adding a new service method**:
+1. Read `CLAUDE.md` → "Critical Rules" → Service Layer Pattern
+2. Reference `CLAUDE.md` → "SDK-Specific Patterns" → Error Response Format
+3. Check the pre-commit checklist in "Development Workflow"
+4. Model after `src/client/services/IncidentService.ts`
+
+**Creating a Fluent UI page**:
+1. Read `CLAUDE.md` → "Coding Standards & Templates" → Fluent UI Page Template
+2. Check `CLAUDE.md` → "SDK-Specific Patterns" → Now.ID vs Now.ref()
+3. Follow the pre-commit checklist in "Development Workflow"
+4. Reference `src/fluent/ui-pages/incident-manager.now.ts` as template
+
+### Problem-Solving Tasks
+
+**Debugging a sys_id error**:
+1. → `CLAUDE.md` → "SDK-Specific Patterns" → sys_id Handling
+2. → `CLAUDE.md` → "Critical Rules" → NEVER #1 (Never Fabricate sys_ids)
+
+**Fixing an environment-specific breakage**:
+1. → `CLAUDE.md` → "Critical Rules" → NEVER #2 (Never Hardcode Instance Values)
+2. → `CLAUDE.md` → "Known Exceptions & Technical Debt" (check for known violations)
+
+**Error in query formatting**:
+1. → `CLAUDE.md` → "Development Workflow" → Query Formatting
+2. → `CLAUDE.md` → "SDK-Specific Patterns" → API Endpoint Selection
+
+**Understanding token/authentication issues**:
+1. → `CLAUDE.md` → "SDK-Specific Patterns" → Authentication
+
+**Async/await or Promise handling errors**:
+1. → `CLAUDE.md` → "Critical Rules" → ALWAYS #1 (Try/Catch on async operations)
+2. → `CLAUDE.md` → "SDK-Specific Patterns" → Error Response Format
+
+### Decision-Making Tasks
+
+**"Where should this logic go?"**:
+1. → `CLAUDE.md` → "Critical Rules" → ALWAYS #2 (Service Layer pattern)
+
+**"Which API endpoint should I use?"**:
+1. → `CLAUDE.md` → "SDK-Specific Patterns" → API Endpoint Selection
+
+**"Should this be a module or Now.include()?"**:
+1. → `CLAUDE.md` → "Critical Rules" → NEVER #4 (Module vs Now.include() Mismatch)
+
+**"What common mistake should I avoid?"**:
+1. → `CLAUDE.md` → "Critical Rules" (NEVER list)
+
+---
+
+## CRITICAL RULES AT A GLANCE
+
+### NEVER (see `CLAUDE.md` → "Critical Rules")
+
+1. **Fabricate sys_ids**
+   - Use `Now.ID['descriptive-key']` instead
+   - Common LLM hallucination: 32-char hex strings
+
+2. **Hardcode instance-specific values**
+   - No hardcoded sys_ids, URLs, or user IDs
+   - Use `Now.ref()` with coalesce keys
+
+3. **Import the `Now` global**
+   - Only available in `.now.ts` files
+   - Use directly without importing
+
+4. **Mismatch module vs Now.include()**
+   - Check API signature type (function vs string)
+
+### ALWAYS (see `CLAUDE.md` → "Critical Rules")
+
+1. **Try/catch on async operations**
+2. **Follow Service Layer pattern** (logic in services/, UI in components/)
+3. **Use TypeScript strict mode** (explicit types on all functions)
+4. **Keep components pure** (use setState, not direct mutations)
+
+---
+
+## COMMON PATTERNS
+
+Full, up-to-date code templates (Service Layer, React Component, Fluent UI Page) live in `.claude/CLAUDE.md` → "Coding Standards & Templates" — refer there rather than duplicating them here, so there's a single copy to keep current.
+
+---
+
+## FILE ORGANIZATION
+
+```
+.claude/CLAUDE.md                  ← Primary guidance (read first)
+├── Project Overview
+├── Quick Start for AI Agents
+├── Critical Rules (Read First)
+├── Project Structure
+├── ServiceNow Instance
+├── Key Files & Their Purposes
+├── Known Exceptions & Technical Debt
+├── Development Workflow
+├── SDK-Specific Patterns
+├── Coding Standards & Templates
+├── Common Tasks
+├── TypeScript & Strict Mode
+├── Tools & References
+├── Frequently Asked Questions
+└── Getting Help
+
+.claude/README.md                  ← Doc structure explanation
+
+llms.txt                           ← This file (agent routing index)
+```
+
+---
+
+## FOR MULTI-AGENT COORDINATION
+
+### Recommended Agent Roles
+
+**Agent 1: Frontend Development**
+- Focus: React components, hooks, error handling
+- Reference: `CLAUDE.md` → Critical Rules, TypeScript & Strict Mode, Coding Standards & Templates
+- Templates: React Component Template (in `CLAUDE.md`)
+
+**Agent 2: Service Layer**
+- Focus: API services, authentication, data flow
+- Reference: `CLAUDE.md` → Critical Rules (Service Layer Pattern), SDK-Specific Patterns (Error Response Format)
+- Templates: Service Layer Template (in `CLAUDE.md`)
+
+**Agent 3: SDK & Fluent**
+- Focus: UI pages, sys_id management, Fluent DSL
+- Reference: `CLAUDE.md` → SDK-Specific Patterns (sys_id Handling, Now.ID vs Now.ref)
+- Templates: Fluent UI Page Template (in `CLAUDE.md`)
+
+### Shared Reference
+
+All agents should read:
+1. `CLAUDE.md` → "Critical Rules"
+2. `CLAUDE.md` → "SDK-Specific Patterns"
+
+---
+
+## VERSIONING
+
+**Rules Version**: 2.0 (consolidated from the old 3-file `.cursorrules`/`.clauderules` structure into `.claude/CLAUDE.md`)
+**SDK Version**: 4.10.1
+**Last Updated**: 2026-08-19
+
+### Update Process
+
+When SDK updates:
+1. Update `package.json` SDK version
+2. Auto-generate new `keys.ts` by running build
+3. Commit `keys.ts` to git
+4. Review SDK changelog for breaking changes
+5. Update `.claude/CLAUDE.md` if needed
+
+---
+
+## QUICK REFERENCE
+
+| Need Help With | Go To |
+|---|---|
+| Quick rules overview | `CLAUDE.md` → Critical Rules |
+| sys_id problem | `CLAUDE.md` → SDK-Specific Patterns → sys_id Handling |
+| Query formatting | `CLAUDE.md` → Development Workflow → Query Formatting |
+| Error handling | `CLAUDE.md` → SDK-Specific Patterns → Error Response Format |
+| React component | `CLAUDE.md` → Coding Standards & Templates → React Component Template |
+| Service method | `CLAUDE.md` → Coding Standards & Templates → Service Layer Template |
+| Fluent UI page | `CLAUDE.md` → Coding Standards & Templates → Fluent UI Page Template |
+| Known violations | `CLAUDE.md` → Known Exceptions & Technical Debt |
+| Project context | `.claude/CLAUDE.md` |
+
+---
+
+## EXTERNAL RESOURCES
+
+- **ServiceNow SDK**: https://servicenow.github.io/sdk/
+- **SDK Examples**: https://github.com/servicenow/sdk-examples
+- **Versions Index**: https://servicenow.github.io/sdk/versions.json
+- **TypeScript**: https://www.typescriptlang.org/
+- **React Hooks**: https://react.dev/reference/react

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//home/soroosh89/Projects/**)",
+      "WebFetch(domain:servicenow.github.io)",
+      "Bash(npm run *)"
+    ]
+  }
+}

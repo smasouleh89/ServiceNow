@@ -1,0 +1,7 @@
+{
+    "scope": "x_snc_army_portal",
+    "scopeId": "292802fedabd4549beb9f7c0fba5f09b",
+    "name": "Army Portal",
+    "tsconfigPath": "./src/server/tsconfig.json",
+    "packageSourceCodeOnInstance": true
+}

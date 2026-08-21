@@ -1,0 +1,67 @@
+.portal-events__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.portal-events__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    background-color: var(--army-white);
+    border: 1px solid var(--army-grey-300);
+    border-radius: var(--army-radius-md);
+    box-shadow: var(--army-shadow-sm);
+    padding: 12px 16px;
+}
+
+.portal-events__date-block {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background-color: var(--army-black);
+    border-radius: var(--army-radius-md);
+    color: var(--army-white);
+}
+
+.portal-events__date-day {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.portal-events__date-month {
+    font-size: 11px;
+    color: var(--army-gold);
+    letter-spacing: 0.05em;
+}
+
+.portal-events__content {
+    flex: 1;
+}
+
+.portal-events__title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: var(--army-black);
+}
+
+.portal-events__location {
+    font-size: 13px;
+    color: var(--army-grey-600);
+    margin-bottom: 4px;
+}
+
+.portal-events__description {
+    margin: 0;
+    font-size: 13px;
+    color: var(--army-grey-600);
+    line-height: 1.4;
+}
